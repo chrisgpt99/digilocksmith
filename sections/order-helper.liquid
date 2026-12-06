@@ -1,0 +1,92 @@
+{%- comment -%}
+  Guided "follow-along" order chat. Sits in the footer group so it shows on every page.
+  The flow lives in assets/order-helper.js; product links and wording live in the settings below.
+{%- endcomment -%}
+{%- if section.settings.enabled -%}
+  {{ 'order-helper.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'clone-order.js' | asset_url }}" defer="defer"></script>
+  <script src="{{ 'order-helper.js' | asset_url }}" defer="defer"></script>
+
+  {%- liquid
+    assign fallback = routes.all_products_collection_url
+    assign p_fob = section.settings.product_fob.url | default: fallback
+    assign p_card = section.settings.product_card.url | default: fallback
+    assign p_sticker = section.settings.product_sticker.url | default: fallback
+    assign p_wristband = section.settings.product_wristband.url | default: fallback
+    assign p_uhf = section.settings.product_uhf.url | default: fallback
+    assign p_remote = section.settings.product_remote.url | default: fallback
+    assign p_unsure = section.settings.product_unsure.url | default: p_fob
+  -%}
+
+  <order-helper class="order-helper">
+    <script type="application/json" data-order-helper-config>
+      {
+        "products": {
+          "fob": {{ p_fob | json }},
+          "card": {{ p_card | json }},
+          "sticker": {{ p_sticker | json }},
+          "wristband": {{ p_wristband | json }},
+          "uhf": {{ p_uhf | json }},
+          "remote": {{ p_remote | json }},
+          "unsure": {{ p_unsure | json }}
+        },
+        "bulkUrl": {{ section.settings.bulk_page.url | default: '/pages/bulk-orders' | json }},
+        "localUrl": {{ section.settings.local_page.url | default: '/pages/local-service' | json }},
+        "contactUrl": {{ routes.root_url | append: 'pages/contact' | replace: '//', '/' | json }},
+        "zipPrefixes": {{ settings.local_zip_prefixes | json }},
+        "radius": {{ settings.local_service_radius | json }},
+        "centerZip": {{ settings.local_service_center_zip | json }},
+        "email": {{ shop.email | json }}
+      }
+    </script>
+
+    <button type="button" class="order-helper__toggle" data-helper-toggle aria-expanded="false" aria-controls="OrderHelperPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+        <path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>
+      </svg>
+      {{ section.settings.button_label }}
+    </button>
+
+    <div class="order-helper__panel" id="OrderHelperPanel" role="dialog" aria-label="{{ section.settings.title | escape }}" data-helper-panel hidden>
+      <div class="order-helper__head">
+        <p class="order-helper__title">
+          {{ section.settings.title }}
+          <span class="order-helper__progress" data-helper-progress></span>
+        </p>
+        <button type="button" class="order-helper__icon-btn" data-helper-restart>Start over</button>
+        <button type="button" class="order-helper__icon-btn" data-helper-close aria-label="Close">&times;</button>
+      </div>
+      <div class="order-helper__log" data-helper-log aria-live="polite"></div>
+      <div class="order-helper__foot">
+        <div class="order-helper__choices" data-helper-choices></div>
+        <form class="order-helper__form" data-helper-form hidden>
+          <input type="text" inputmode="numeric" maxlength="5" aria-label="Your answer" autocomplete="postal-code">
+          <button type="submit">Send</button>
+        </form>
+      </div>
+    </div>
+  </order-helper>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Order helper chat",
+  "tag": "section",
+  "class": "section-order-helper",
+  "settings": [
+    { "type": "checkbox", "id": "enabled", "label": "Show the order helper", "default": true },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Help me order" },
+    { "type": "text", "id": "title", "label": "Chat title", "default": "Order helper" },
+    { "type": "header", "content": "Where each answer sends the customer" },
+    { "type": "product", "id": "product_fob", "label": "Fob copy product" },
+    { "type": "product", "id": "product_card", "label": "Card copy product" },
+    { "type": "product", "id": "product_sticker", "label": "Sticker or coin tag product" },
+    { "type": "product", "id": "product_wristband", "label": "Wristband product" },
+    { "type": "product", "id": "product_uhf", "label": "Windshield parking tag product" },
+    { "type": "product", "id": "product_remote", "label": "Garage or gate remote product" },
+    { "type": "product", "id": "product_unsure", "label": "Product for \"Not sure\"", "info": "Defaults to the fob product." },
+    { "type": "page", "id": "bulk_page", "label": "Bulk orders page" },
+    { "type": "page", "id": "local_page", "label": "Local service page" }
+  ]
+}
+{% endschema %}
