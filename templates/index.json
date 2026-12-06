@@ -49,7 +49,7 @@
           "type": "column",
           "settings": {
             "title": "1. Snap a photo",
-            "text": "<p>Pick your tag type and upload a photo of your key so we know exactly what you have.</p>"
+            "text": "<p>Find your key's brand, usually printed on it, and upload a photo so we know exactly what you have.</p>"
           }
         },
         "step2": {
@@ -90,30 +90,50 @@
       }
     },
     "tag_types": {
-      "type": "featured-collection",
+      "type": "collection-list",
+      "blocks": {
+        "c0": {
+          "type": "featured_collection",
+          "settings": {
+            "collection": "key-fobs"
+          }
+        },
+        "c1": {
+          "type": "featured_collection",
+          "settings": {
+            "collection": "key-cards"
+          }
+        },
+        "c2": {
+          "type": "featured_collection",
+          "settings": {
+            "collection": "parking-tags"
+          }
+        },
+        "c3": {
+          "type": "featured_collection",
+          "settings": {
+            "collection": "remotes"
+          }
+        }
+      },
+      "block_order": [
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
       "settings": {
-        "title": "Pick your tag type",
+        "title": "What are you copying?",
         "heading_size": "h1",
-        "description": "",
-        "show_description": false,
-        "description_style": "body",
-        "collection": "all",
-        "products_to_show": 8,
+        "image_ratio": "square",
         "columns_desktop": 4,
-        "full_width": false,
-        "show_view_all": true,
-        "view_all_style": "solid",
-        "enable_desktop_slider": false,
         "color_scheme": "scheme-1",
-        "image_ratio": "adapt",
-        "show_secondary_image": false,
-        "show_vendor": false,
-        "show_rating": false,
+        "show_view_all": true,
         "columns_mobile": "2",
         "swipe_on_mobile": false,
         "padding_top": 36,
-        "padding_bottom": 36,
-        "quick_add": "none"
+        "padding_bottom": 36
       }
     },
     "bulk": {
@@ -188,9 +208,9 @@
         "q3": {
           "type": "collapsible_row",
           "settings": {
-            "heading": "Can I get it as a card or sticker instead of a fob?",
+            "heading": "My brand isn't listed. Can you still copy it?",
             "icon": "question_mark",
-            "row_content": "<p>Yes. Pick the format you want on the product page; the copy works the same way.</p>"
+            "row_content": "<p>Often, yes. Choose \"Other key fob\", \"Other parking tag\" or the general card, upload a photo, and we'll confirm before we start. If we can't copy it, you get a full refund.</p>"
           }
         },
         "q4": {

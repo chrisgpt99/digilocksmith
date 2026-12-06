@@ -8,27 +8,21 @@
   <script src="{{ 'order-helper.js' | asset_url }}" defer="defer"></script>
 
   {%- liquid
-    assign fallback = routes.all_products_collection_url
-    assign p_fob = section.settings.product_fob.url | default: fallback
-    assign p_card = section.settings.product_card.url | default: fallback
-    assign p_sticker = section.settings.product_sticker.url | default: fallback
-    assign p_wristband = section.settings.product_wristband.url | default: fallback
-    assign p_uhf = section.settings.product_uhf.url | default: fallback
-    assign p_remote = section.settings.product_remote.url | default: fallback
-    assign p_unsure = section.settings.product_unsure.url | default: p_fob
+    assign c_fob = section.settings.collection_fob.url | default: '/collections/key-fobs'
+    assign c_card = section.settings.collection_card.url | default: '/collections/key-cards'
+    assign c_uhf = section.settings.collection_uhf.url | default: '/collections/parking-tags'
+    assign c_remote = section.settings.collection_remote.url | default: '/collections/remotes'
   -%}
 
   <order-helper class="order-helper">
     <script type="application/json" data-order-helper-config>
       {
-        "products": {
-          "fob": {{ p_fob | json }},
-          "card": {{ p_card | json }},
-          "sticker": {{ p_sticker | json }},
-          "wristband": {{ p_wristband | json }},
-          "uhf": {{ p_uhf | json }},
-          "remote": {{ p_remote | json }},
-          "unsure": {{ p_unsure | json }}
+        "collections": {
+          "fob": {{ c_fob | json }},
+          "card": {{ c_card | json }},
+          "uhf": {{ c_uhf | json }},
+          "remote": {{ c_remote | json }},
+          "unsure": {{ c_fob | json }}
         },
         "bulkUrl": {{ section.settings.bulk_page.url | default: '/pages/bulk-orders' | json }},
         "localUrl": {{ section.settings.local_page.url | default: '/pages/local-service' | json }},
@@ -78,13 +72,10 @@
     { "type": "text", "id": "button_label", "label": "Button label", "default": "Help me order" },
     { "type": "text", "id": "title", "label": "Chat title", "default": "Order helper" },
     { "type": "header", "content": "Where each answer sends the customer" },
-    { "type": "product", "id": "product_fob", "label": "Fob copy product" },
-    { "type": "product", "id": "product_card", "label": "Card copy product" },
-    { "type": "product", "id": "product_sticker", "label": "Sticker or coin tag product" },
-    { "type": "product", "id": "product_wristband", "label": "Wristband product" },
-    { "type": "product", "id": "product_uhf", "label": "Windshield parking tag product" },
-    { "type": "product", "id": "product_remote", "label": "Garage or gate remote product" },
-    { "type": "product", "id": "product_unsure", "label": "Product for \"Not sure\"", "info": "Defaults to the fob product." },
+    { "type": "collection", "id": "collection_fob", "label": "Key fobs collection", "info": "Defaults to /collections/key-fobs" },
+    { "type": "collection", "id": "collection_card", "label": "Key cards collection", "info": "Defaults to /collections/key-cards" },
+    { "type": "collection", "id": "collection_uhf", "label": "Parking tags collection", "info": "Defaults to /collections/parking-tags" },
+    { "type": "collection", "id": "collection_remote", "label": "Remotes collection", "info": "Defaults to /collections/remotes" },
     { "type": "page", "id": "bulk_page", "label": "Bulk orders page" },
     { "type": "page", "id": "local_page", "label": "Local service page" }
   ]

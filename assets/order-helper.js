@@ -21,20 +21,18 @@
   };
 
   const TYPES = [
-    { id: 'fob', label: 'Round or teardrop fob' },
-    { id: 'card', label: 'Key card' },
-    { id: 'sticker', label: 'Sticker or coin tag' },
-    { id: 'wristband', label: 'Wristband' },
-    { id: 'uhf', label: 'Windshield parking tag' },
-    { id: 'remote', label: 'Garage or gate remote' },
-    { id: 'unsure', label: 'Not sure' },
+    { id: 'fob', label: 'Key fob', other: 'Other key fob' },
+    { id: 'card', label: 'Key card', other: 'General building or office card' },
+    { id: 'uhf', label: 'Windshield parking tag', other: 'Other parking tag' },
+    { id: 'remote', label: 'Garage or gate remote', other: 'the remote that matches yours' },
+    { id: 'unsure', label: 'Not sure', other: 'Other key fob' },
   ];
 
   class OrderHelper extends HTMLElement {
     connectedCallback() {
       const raw = this.querySelector('[data-order-helper-config]');
       this.config = raw ? JSON.parse(raw.textContent) : {};
-      this.config.products = this.config.products || {};
+      this.config.collections = this.config.collections || {};
       this.toggle = this.querySelector('[data-helper-toggle]');
       this.panel = this.querySelector('[data-helper-panel]');
       this.log = this.querySelector('[data-helper-log]');
@@ -133,42 +131,51 @@
       this.render(m);
     }
 
-    productUrl() {
-      const p = this.config.products;
-      return p[this.state.type] || p.unsure || '/collections/all';
+    // Each brand is its own product, so the helper sends the customer to the list for their key type.
+    listUrl() {
+      const c = this.config.collections || {};
+      return c[this.state.type] || c.unsure || '/collections/all';
+    }
+
+    typeInfo() {
+      return TYPES.find((x) => x.id === this.state.type) || TYPES[TYPES.length - 1];
     }
 
     typeLabel() {
-      const t = TYPES.find((x) => x.id === this.state.type);
-      return t && t.id !== 'unsure' ? t.label.toLowerCase() : 'key';
+      const t = this.typeInfo();
+      return t.id !== 'unsure' ? t.label.toLowerCase() : 'key';
     }
 
-    // When the customer lands on the page the helper sent them to, tell them what to do there.
+    // Follow the customer: on the list page the helper sent them to, say how to pick their brand;
+    // on any product page after that, say which fields to fill in for the copy method they chose.
     arrived() {
       const target = this.state.sentTo;
-      const here = location.pathname.replace(/\/$/, '') + (target && target.startsWith('#') ? location.hash : '');
-      if (!target || this.state.arrivedAt === here) return;
-      const path = (url) => {
-        try {
-          const u = new URL(url, location.href);
-          return u.pathname.replace(/\/$/, '') + (url.startsWith('#') ? u.hash : '');
-        } catch (e) {
-          return url;
-        }
-      };
-      if (path(target) !== here) return;
+      if (!target) return;
+      const hashMode = target.startsWith('#');
+      const here = hashMode ? location.hash : location.pathname.replace(/\/$/, '');
+      if (this.state.arrivedAt === here) return;
+      const want = hashMode ? target : new URL(target, location.href).pathname.replace(/\/$/, '');
+      const onProduct = hashMode ? here.startsWith('#product-') : /\/products\//.test(here);
+
+      let tip = '';
+      if (here === want) {
+        tip =
+          this.state.route === 'bulk'
+            ? 'This is the bulk form. Add your contact details, what you need and roughly how many, and attach photos of your tags.'
+            : `Find the brand printed on your ${this.typeLabel()} and open it. Can't find it? Choose "${this.typeInfo().other}".`;
+      } else if (onProduct && this.state.route && this.state.route !== 'bulk') {
+        tip = {
+          'Serial number':
+            'Upload your photo, keep "I\'ll give you the serial number" selected and type the number. Then tick the authorization box and add to cart.',
+          'Mail in my key':
+            'Upload your photo, choose "I\'ll mail in my key", tick the authorization box and add to cart. Your order confirmation says where to send it.',
+          'Local visit':
+            'Upload your photo, choose "Local visit" and enter your ZIP. After checkout we contact you to set a time.',
+        }[this.state.route];
+      }
+      if (!tip) return;
       this.state.arrivedAt = here;
-      const tips = {
-        'Serial number':
-          "You're on the right page. Pick a format, upload your photo, keep \"I'll give you the serial number\" selected and type the number. Then tick the authorization box and add to cart.",
-        'Mail in my key':
-          "You're on the right page. Upload your photo, choose \"I'll mail in my key\", tick the authorization box and add to cart. Your mailing address comes with the order confirmation.",
-        'Local visit':
-          "You're on the right page. Upload your photo, choose \"Local visit\" and enter your ZIP. After checkout we contact you to set a time.",
-        bulk: "This is the bulk form. Add your contact details, what you need and roughly how many, and attach photos of your tags.",
-      };
-      const tip = tips[this.state.route];
-      if (tip) this.say(tip);
+      this.say(tip);
       this.save();
     }
 
@@ -195,7 +202,7 @@
           progress: 1,
           say: () =>
             this.say(
-              "No problem. Most building keys are a plastic fob or a card. Order the general copy and upload a photo: we identify it and confirm before we start. If we can't copy it, you get a full refund."
+              "No problem. Most building keys are a plastic fob or a card. Choose \"Other key fob\" and upload a photo: we identify it and confirm the price before we start. If we can't copy it, you get a full refund."
             ),
           choices: [{ label: 'OK, continue', go: () => 'quantity' }],
         },
@@ -276,7 +283,7 @@
       const c = this.config;
       const text = {
         price:
-          'Each copy is priced per tag, and the price for your tag type is on its product page. Bulk orders of 10 or more get a quote.',
+          'Each copy is priced by brand, from $20 for common fobs and cards to $80 for some parking tags and remotes. Bulk orders of 10 or more get a quote.',
         time: 'Serial-number orders usually ship in 1 to 2 business days. Mail-in orders ship back 1 to 2 business days after your key arrives. Local visits are scheduled with you.',
         refund:
           "You get a full refund of the tag price, and if you mailed your key in we send it back at our cost.",
@@ -292,18 +299,18 @@
 
     route(method) {
       this.state.route = method;
-      const url = this.productUrl();
+      const url = this.listUrl();
       this.state.sentTo = url;
       this.state.arrivedAt = null;
       const text = {
-        'Serial number':
-          "That's the fastest way, and you keep your original. On the next page: upload a photo, choose \"I'll give you the serial number\" and type it in.",
-        'Mail in my key':
-          "On the next page: upload a photo and choose \"I'll mail in my key\". Your order confirmation tells you where to send it. We ship the copy and your original back together.",
-        'Local visit':
-          "On the next page: upload a photo, choose \"Local visit\" and enter your ZIP. We'll contact you to set a time.",
+        'Serial number': "That's the fastest way, and you keep your original.",
+        'Mail in my key': 'We ship your copy and your original back together.',
+        'Local visit': "We'll contact you after checkout to set a time.",
       }[method];
-      this.say(text, { label: `Order your ${this.typeLabel()} copy`, url });
+      this.say(`${text} Next, pick your brand. Each brand has its own price.`, {
+        label: `See ${this.typeLabel()} brands`,
+        url,
+      });
       return 'done';
     }
 
