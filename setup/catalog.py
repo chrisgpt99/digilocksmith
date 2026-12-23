@@ -112,12 +112,21 @@ IMAGES={
     'rbh-keri-mircom-remote': 'remote-4button-black',
     'ict-remote': 'remote-4button-black',
 }
+# Genuine product photos (from the matching Mr Key Fob listings; Chris has their permission, 2026-12-23) are in
+# setup/images/photos/<handle>.jpg. A product with a photo uses it; the rest fall back to the render in IMAGES.
+import os as _os
+_PHOTOS = _os.path.join(_os.path.dirname(__file__), 'images', 'photos')
+def image_for(handle, fallback):
+    if _os.path.exists(_os.path.join(_PHOTOS, handle + '.jpg')):
+        return 'photos/' + handle
+    return IMAGES.get(handle, fallback)
+
 AUTH='You must own this key or be authorized by your building or property manager to copy it.'
 TM='Brand names identify the systems our copies work with. digilocksmith is not affiliated with them.'
 def products():
     out=[]
     for cid,c in CATS.items():
         for h,t,p in c['items']:
-            out.append(dict(cat=cid,handle=h,title=t,price=p,type=c['type'],coll=c['coll'],img=IMAGES.get(h,c['img']),
+            out.append(dict(cat=cid,handle=h,title=t,price=p,type=c['type'],coll=c['coll'],img=image_for(h,c['img']),
               intro=c['intro'].format(n=t.replace('Other ','') if not t.startswith('Other') else t.lower().replace('other ','')),bullets=c['bullets']))
     return out
